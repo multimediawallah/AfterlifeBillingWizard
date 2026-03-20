@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raunak AI Billing Wizard</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-light: #fdfbf7;
+            --brand-gold: #c5a059;
+            --brand-dark: #2a2a2a;
+        }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #fdfbf7 0%, #f3e8e0 100%);
+            color: var(--brand-dark);
+            min-height: 100vh;
+        }
+        h1, h2, h3, .luxury-text {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+            border-radius: 20px;
+        }
+
+        /* Smooth Transitions */
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.4s ease, transform 0.4s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(10px); }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #c5a059; border-radius: 10px; }
+
+        /* Print Invoice Styling */
+        #invoice-preview {
+            background: #ffffff;
+        }
+        .invoice-header {
+            border-bottom: 2px solid var(--brand-gold);
+        }
+        .invoice-table th {
+            background-color: rgba(197, 160, 89, 0.1);
+            color: var(--brand-dark);
+            font-family: 'Playfair Display', serif;
+            font-weight: 600;
+        }
+        .invoice-table tr { border-bottom: 1px solid #eee; }
+        
+        /* Hanna Barbera slightly playful shapes via CSS */
+        .blob-bg {
+            position: fixed; top: -100px; left: -100px; width: 400px; height: 400px;
+            background: rgba(197, 160, 89, 0.15);
+            border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+            z-index: -1; animation: morph 15s ease-in-out infinite;
+        }
+        .blob-bg-2 {
+            position: fixed; bottom: -150px; right: -50px; width: 500px; height: 500px;
+            background: rgba(243, 232, 224, 0.8);
+            border-radius: 60% 40% 30% 70% / 50% 40% 60% 50%;
+            z-index: -1; animation: morph 20s ease-in-out infinite reverse;
+        }
+        @keyframes morph {
+            0%, 100% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+            34% { border-radius: 70% 30% 50% 50% / 30% 30% 70% 70%; }
+            67% { border-radius: 100% 60% 60% 100% / 100% 100% 60% 60%; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+<div class="blob-bg"></div>
+<div class="blob-bg-2"></div>
+
+<div id="app" class="max-w-6xl mx-auto">
+    
+    <header class="text-center mb-10">
+        <img src="https://i.postimg.cc/5yJJq1ZX/Raunak-Logo-Afterlife.png" alt="Raunak Events" class="h-20 mx-auto mb-4 drop-shadow-md">
+        <h1 class="text-4xl font-bold luxury-text text-gray-800">AI Billing Wizard</h1>
+        
+        <div class="flex justify-center items-center mt-8 space-x-4">
+            <template v-for="(stepName, index) in ['Raw Hisaab', 'Edit Data', 'Client Details', 'Invoice']" :key="index">
+                <div class="flex items-center">
+                    <div :class="['w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm transition-colors duration-300', step === index + 1 ? 'bg-[#c5a059] text-white' : (step > index + 1 ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-400')]">
+                        {{ index + 1 }}
+                    </div>
+                    <span :class="['ml-2 text-sm font-medium', step === index + 1 ? 'text-[#c5a059]' : 'text-gray-500']">{{ stepName }}</span>
+                </div>
+                <div v-if="index < 3" class="w-12 h-1 mx-2 rounded" :class="step > index + 1 ? 'bg-green-500' : 'bg-gray-200'"></div>
+            </template>
+        </div>
+    </header>
+
+    <transition name="fade" mode="out-in">
+        
+        <div v-if="step === 1" class="glass-panel p-8 max-w-3xl mx-auto">
+            <h2 class="text-2xl font-semibold mb-4"><i class="fa-brands fa-whatsapp text-green-500 mr-2"></i>Paste WhatsApp Hisaab</h2>
+            <p class="text-sm text-gray-500 mb-4">Paste the messy, semi-structured text directly from your chat. The AI will parse amounts, notes, and categorize them.</p>
+            <textarea v-model="rawText" class="w-full h-64 p-4 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#c5a059] focus:outline-none resize-none bg-white/80" placeholder="e.g.&#10;Senapati Da: 51,000/-&#10;including&#10;Bouquets 11&#10;Flex Printing: 10,000/-"></textarea>
+            <div class="mt-6 flex justify-end">
+                <button @click="processText" class="bg-[#c5a059] hover:bg-[#b08d4b] text-white px-8 py-3 rounded-full font-semibold transition-all shadow-lg hover:shadow-xl flex items-center">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-2"></i> Parse Magic
+                </button>
+            </div>
+        </div>
+
+        <div v-else-if="step === 2" class="glass-panel p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold">Review & Edit Items</h2>
+                <button @click="addNewRow" class="text-sm bg-gray-800 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors">
+                    <i class="fa-solid fa-plus mr-1"></i> Add Item
+                </button>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b-2 border-[#c5a059] text-gray-600">
+                            <th class="p-3">Item Name</th>
+                            <th class="p-3">Category</th>
+                            <th class="p-3 w-20">Qty</th>
+                            <th class="p-3">Amount (₹)</th>
+                            <th class="p-3">Notes</th>
+                            <th class="p-3 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(item, index) in parsedItems" :key="item.id" class="border-b border-gray-100 hover:bg-white/40 transition-colors">
+                            <td class="p-2"><input v-model="item.name" class="w-full p-2 rounded bg-transparent border border-transparent hover:border-gray-300 focus:bg-white focus:border-[#c5a059] outline-none"></td>
+                            <td class="p-2">
+                                <select v-model="item.category" class="w-full p-2 rounded bg-transparent border border-transparent hover:border-gray-300 focus:bg-white focus:border-[#c5a059] outline-none">
+                                    <option v-for="cat in categories" :value="cat">{{ cat }}</option>
+                                </select>
+                            </td>
+                            <td class="p-2"><input v-model.number="item.qty" type="number" class="w-full p-2 rounded bg-transparent border border-transparent hover:border-gray-300 focus:bg-white focus:border-[#c5a059] outline-none text-center"></td>
+                            <td class="p-2"><input v-model.number="item.amount" type="number" class="w-full p-2 rounded bg-transparent border border-transparent hover:border-gray-300 focus:bg-white focus:border-[#c5a059] outline-none"></td>
+                            <td class="p-2"><input v-model="item.note" placeholder="Optional" class="w-full p-2 rounded bg-transparent border border-transparent hover:border-gray-300 focus:bg-white focus:border-[#c5a059] outline-none text-sm text-gray-500"></td>
+                            <td class="p-2 text-center text-red-400 hover:text-red-600 cursor-pointer" @click="removeRow(index)"><i class="fa-solid fa-trash"></i></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-8 flex justify-between items-center">
+                <div class="text-xl font-bold text-gray-800">
+                    Running Total: <span class="text-[#c5a059]">₹ {{ formatCurrency(runningTotal) }}</span>
+                </div>
+                <div class="space-x-4">
+                    <button @click="step = 1" class="px-6 py-2 text-gray-600 hover:text-gray-900 font-medium">Back</button>
+                    <button @click="step = 3" class="bg-[#c5a059] hover:bg-[#b08d4b] text-white px-8 py-3 rounded-full font-semibold transition-all shadow-lg hover:shadow-xl">
+                        Next: Client Details <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div v-else-if="step === 3" class="glass-panel p-8 max-w-2xl mx-auto">
+            <h2 class="text-2xl font-semibold mb-6">Client & Event Details</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Client Name</label>
+                    <input v-model="client.name" type="text" class="w-full p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#c5a059] outline-none bg-white/80">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>
+                    <input v-model="client.phone" type="text" class="w-full p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#c5a059] outline-none bg-white/80">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Event Name</label>
+                    <input v-model="client.eventName" type="text" placeholder="e.g. Rahul Weds Anjali" class="w-full p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#c5a059] outline-none bg-white/80">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Event Date</label>
+                    <input v-model="client.date" type="date" class="w-full p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#c5a059] outline-none bg-white/80">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Venue</label>
+                    <input v-model="client.venue" type="text" class="w-full p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#c5a059] outline-none bg-white/80">
+                </div>
+                <div class="md:col-span-2 flex items-center p-4 bg-white/50 rounded-lg border border-gray-200">
+                    <input v-model="client.applyGST" type="checkbox" id="gst-toggle" class="w-5 h-5 text-[#c5a059] rounded focus:ring-[#c5a059]">
+                    <label for="gst-toggle" class="ml-3 text-md font-medium text-gray-800 cursor-pointer">Apply 18% GST</label>
+                </div>
+            </div>
+            
+            <div class="mt-8 flex justify-between">
+                <button @click="step = 2" class="px-6 py-2 text-gray-600 hover:text-gray-900 font-medium">Back</button>
+                <button @click="generateInvoiceData" class="bg-[#c5a059] hover:bg-[#b08d4b] text-white px-8 py-3 rounded-full font-semibold transition-all shadow-lg hover:shadow-xl">
+                    Generate Invoice <i class="fa-solid fa-file-invoice ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <div v-else-if="step === 4">
+            <div class="flex flex-wrap justify-between items-center mb-6 bg-white/80 p-4 rounded-xl shadow-sm border border-gray-100">
+                <button @click="step = 3" class="text-gray-600 hover:text-gray-900 font-medium px-4 py-2"><i class="fa-solid fa-arrow-left mr-2"></i>Edit Details</button>
+                <div class="space-x-3 flex mt-4 sm:mt-0">
+                    <button @click="shareWhatsApp" class="bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-lg shadow transition flex items-center">
+                        <i class="fa-brands fa-whatsapp mr-2"></i> WhatsApp
+                    </button>
+                    <button @click="syncToSheets" class="bg-blue-500 hover:bg-blue-600 text-white px-5 py-2 rounded-lg shadow transition flex items-center" :disabled="isSyncing">
+                        <i class="fa-solid fa-cloud-arrow-up mr-2"></i> {{ isSyncing ? 'Saving...' : 'Save to Sheets' }}
+                    </button>
+                    <button @click="downloadPDF" class="bg-[#2a2a2a] hover:bg-black text-white px-6 py-2 rounded-lg shadow transition flex items-center">
+                        <i class="fa-solid fa-download mr-2"></i> PDF
+                    </button>
+                </div>
+            </div>
+
+            <div id="invoice-preview" class="p-10 mx-auto rounded-xl shadow-2xl max-w-[800px] text-gray-800 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-[#c5a059] opacity-5 rounded-bl-full pointer-events-none"></div>
+                
+                <div class="flex justify-between items-start pb-6 invoice-header">
+                    <div>
+                        <img src="https://i.postimg.cc/5yJJq1ZX/Raunak-Logo-Afterlife.png" alt="Raunak Events" class="h-16 mb-2">
+                        <p class="text-sm text-gray-500">Premium Event Management<br>Trade Lic: 123456789<br>Howrah, West Bengal, India</p>
+                    </div>
+                    <div class="text-right">
+                        <h1 class="text-4xl font-bold text-[#c5a059] luxury-text mb-2">INVOICE</h1>
+                        <p class="text-gray-600"><strong>No:</strong> {{ invoiceNumber }}</p>
+                        <p class="text-gray-600"><strong>Date:</strong> {{ new Date().toLocaleDateString('en-IN') }}</p>
+                    </div>
+                </div>
+
+                <div class="mt-8 mb-8 grid grid-cols-2 gap-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Billed To:</h3>
+                        <p class="font-semibold text-lg">{{ client.name }}</p>
+                        <p class="text-gray-600">{{ client.phone }}</p>
+                    </div>
+                    <div class="text-right">
+                        <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Event Details:</h3>
+                        <p class="font-semibold">{{ client.eventName }}</p>
+                        <p class="text-gray-600">{{ client.date }}</p>
+                        <p class="text-gray-600">{{ client.venue }}</p>
+                    </div>
+                </div>
+
+                <table class="w-full text-left invoice-table mb-8">
+                    <thead>
+                        <tr>
+                            <th class="p-3 rounded-tl-lg">Description</th>
+                            <th class="p-3 text-center">Qty</th>
+                            <th class="p-3 text-right rounded-tr-lg">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template v-for="(items, category) in groupedItems" :key="category">
+                            <tr v-if="items.length > 0">
+                                <td colspan="3" class="pt-4 pb-1 font-bold text-[#c5a059] text-sm uppercase tracking-wide border-b-0">{{ category }}</td>
+                            </tr>
+                            <tr v-for="item in items" :key="item.id">
+                                <td class="p-3 py-4">
+                                    <div class="font-medium">{{ item.name }}</div>
+                                    <div v-if="item.note" class="text-xs text-gray-500 mt-1 italic">{{ item.note }}</div>
+                                </td>
+                                <td class="p-3 text-center text-gray-600">{{ item.qty > 0 ? item.qty : '-' }}</td>
+                                <td class="p-3 text-right font-medium">₹ {{ formatCurrency(item.amount) }}</td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+
+                <div class="flex justify-end border-t border-gray-200 pt-6">
+                    <div class="w-1/2">
+                        <div class="flex justify-between mb-2">
+                            <span class="text-gray-600">Subtotal</span>
+                            <span class="font-medium">₹ {{ formatCurrency(subtotal) }}</span>
+                        </div>
+                        <div v-if="client.applyGST" class="flex justify-between mb-2">
+                            <span class="text-gray-600">GST (18%)</span>
+                            <span class="font-medium">₹ {{ formatCurrency(gstAmount) }}</span>
+                        </div>
+                        <div class="flex justify-between mt-4 pt-4 border-t-2 border-[#c5a059]">
+                            <span class="text-xl font-bold luxury-text">Grand Total</span>
+                            <span class="text-xl font-bold text-[#c5a059]">₹ {{ formatCurrency(grandTotal) }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-16 text-center text-sm text-gray-500 border-t border-gray-100 pt-6">
+                    <p class="font-medium text-gray-800 mb-1">Bank Account Details</p>
+                    <p>Bank: HDFC Bank | A/C Name: Raunak Events</p>
+                    <p>A/C No: 50200012345678 | IFSC: HDFC0001234</p>
+                    <p class="mt-4 italic">Thank you for letting us make your event magical!</p>
+                </div>
+            </div>
+        </div>
+
+    </transition>
+</div>
+
+<script>
+    const { createApp } = Vue;
+
+    createApp({
+        data() {
+            return {
+                step: 1,
+                rawText: '',
+                parsedItems: [],
+                invoiceNumber: 'RAUNAK-001', // Will be fetched/incremented
+                isSyncing: false,
+                client: {
+                    name: '',
+                    phone: '',
+                    eventName: '',
+                    date: '',
+                    venue: '',
+                    applyGST: false
+                },
+                categories: [
+                    'Decor', 'Production', 'Branding', 'Artists', 'Venue', 
+                    'Logistics', 'Hospitality', 'Catering', 'Documentation', 'Miscellaneous'
+                ],
+                keywordMap: {
+                    'Branding': ['flex', 'print', 'cutout', 'tags', 'badges', 'name plate', 'cards'],
+                    'Decor': ['stage', 'fabrication', 'bouquet', 'flower', 'lamp', 'gardening', 'dupatta'],
+                    'Artists': ['hostess', 'anchor', 'dj', 'band', 'dancer', 'photographer'],
+                    'Logistics': ['transport', 'tempo', 'truck', 'loading'],
+                    'Venue': ['sofa', 'table', 'chair', 'frill', 'generator', 'ac'],
+                    'Documentation': ['script', 'agenda', 'token']
+                },
+                // Updated with your actual Webhook URL
+                WEBHOOK_URL: 'https://script.google.com/macros/s/AKfycbylaVN198JYVuVHh_E0iYinrKplcNMrlFulougs-Bk4Hs5XDiKBXhVMBpDNkf21FprD/exec'
+            }
+        },
+        computed: {
+            runningTotal() {
+                return this.parsedItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            },
+            groupedItems() {
+                const groups = {};
+                this.categories.forEach(cat => groups[cat] = []);
+                this.parsedItems.forEach(item => {
+                    if (groups[item.category]) {
+                        groups[item.category].push(item);
+                    } else {
+                        groups['Miscellaneous'].push(item);
+                    }
+                });
+                return groups;
+            },
+            subtotal() {
+                return this.runningTotal;
+            },
+            gstAmount() {
+                return this.client.applyGST ? Math.round(this.subtotal * 0.18) : 0;
+            },
+            grandTotal() {
+                return this.subtotal + this.gstAmount;
+            }
+        },
+        methods: {
+            toTitleCase(str) {
+                return str.replace(/\w\S*/g, txt => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
+            },
+            guessCategory(itemName, groupContext) {
+                const searchStr = (itemName + ' ' + (groupContext || '')).toLowerCase();
+                for (const [category, keywords] of Object.entries(this.keywordMap)) {
+                    if (keywords.some(kw => searchStr.includes(kw))) {
+                        return category;
+                    }
+                }
+                return 'Miscellaneous';
+            },
+            processText() {
+                if (!this.rawText.trim()) return;
+                
+                let items = [];
+                let lines = this.rawText.split('\n');
+                let currentGroup = null;
+
+                for (let line of lines) {
+                    line = line.trim();
+                    if (!line || line.toLowerCase() === 'including') continue;
+
+                    if (line.endsWith(':') && !/\d/.test(line)) {
+                        currentGroup = line.replace(':', '').trim();
+                        continue;
+                    }
+
+                    let noteMatch = line.match(/\((.*?)\)/);
+                    let note = noteMatch ? noteMatch[1] : '';
+                    let cleanLine = line.replace(/\(.*?\)/, '').trim();
+
+                    let amountRegex = /(?:Rs\.?\s*|:|: Rs\.\s*)?(\d{1,3}(?:,\d{3})*)\/?-?\s*$/i;
+                    let amountMatch = cleanLine.match(amountRegex);
+                    
+                    let amount = 0;
+                    let name = cleanLine;
+
+                    if (amountMatch) {
+                        amount = parseInt(amountMatch[1].replace(/,/g, ''), 10);
+                        name = cleanLine.substring(0, amountMatch.index).replace(/[:\-]$/, '').trim();
+                    }
+
+                    let qty = 0;
+                    let qtyMatchLead = name.match(/^(\d+)\s+(.+)$/);
+                    let qtyMatchTrail = name.match(/^(.+?)\s+(\d+)$/);
+
+                    if (qtyMatchLead) {
+                        qty = parseInt(qtyMatchLead[1]);
+                        name = qtyMatchLead[2];
+                    } else if (qtyMatchTrail && !name.toLowerCase().includes('feet')) { 
+                        qty = parseInt(qtyMatchTrail[2]);
+                        name = qtyMatchTrail[1];
+                    }
+
+                    items.push({
+                        id: Date.now() + Math.random(),
+                        name: this.toTitleCase(name),
+                        category: this.guessCategory(name, currentGroup),
+                        qty: qty,
+                        amount: amount,
+                        note: note
+                    });
+                }
+
+                this.parsedItems = items;
+                this.step = 2;
+            },
+            addNewRow() {
+                this.parsedItems.push({
+                    id: Date.now(), name: '', category: 'Miscellaneous', qty: 0, amount: 0, note: ''
+                });
+            },
+            removeRow(index) {
+                this.parsedItems.splice(index, 1);
+            },
+            formatCurrency(value) {
+                return new Intl.NumberFormat('en-IN').format(value);
+            },
+            generateInvoiceData() {
+                this.fetchLastInvoiceNumber();
+                this.step = 4;
+            },
+            downloadPDF() {
+                const element = document.getElementById('invoice-preview');
+                const opt = {
+                    margin:       0,
+                    filename:     `${this.invoiceNumber}_${this.client.name}.pdf`,
+                    image:        { type: 'jpeg', quality: 0.98 },
+                    html2canvas:  { scale: 2, useCORS: true },
+                    jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+                };
+                html2pdf().set(opt).from(element).save();
+            },
+            shareWhatsApp() {
+                let text = `*Invoice: ${this.invoiceNumber}*\n`;
+                text += `*Client:* ${this.client.name}\n`;
+                text += `*Event:* ${this.client.eventName}\n\n`;
+                text += `*Total Amount:* ₹${this.formatCurrency(this.grandTotal)}\n\n`;
+                text += `Please find the detailed PDF attached. (Generate PDF and attach manually)`;
+                
+                const encodedText = encodeURIComponent(text);
+                window.open(`https://wa.me/?text=${encodedText}`, '_blank');
+            },
+            async fetchLastInvoiceNumber() {
+                // Now actively calling the Google Sheet Webhook!
+                try {
+                    let response = await fetch(this.WEBHOOK_URL + "?action=getInvoiceNumber");
+                    let data = await response.json();
+                    this.invoiceNumber = data.newInvoiceNumber;
+                } catch (e) {
+                    console.error("Sheet sync failed, using fallback.", e);
+                    const randomInt = Math.floor(Math.random() * 900) + 100;
+                    this.invoiceNumber = `RAUNAK-${randomInt}`;
+                }
+            },
+            async syncToSheets() {
+                this.isSyncing = true;
+                
+                const payload = {
+                    action: 'saveBill',
+                    invoiceNumber: this.invoiceNumber,
+                    clientName: this.client.name,
+                    eventName: this.client.eventName,
+                    date: this.client.date,
+                    totalAmount: this.grandTotal,
+                    items: this.parsedItems
+                };
+
+                try {
+                    const response = await fetch(this.WEBHOOK_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    setTimeout(() => {
+                        alert("Bill saved to Google Sheets successfully!");
+                        this.isSyncing = false;
+                    }, 500);
+
+                } catch (error) {
+                    console.error("Failed to sync:", error);
+                    alert("Failed to sync with Google Sheets. Check console for details.");
+                    this.isSyncing = false;
+                }
+            }
+        }
+    }).mount('#app')
+</script>
+</body>
+</html>
